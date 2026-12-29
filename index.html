@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#f59e0b">
+    <title>Aprende con Tommy - Interlingua</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Nunito & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        pug: {
+                            light: '#f5deb3',
+                            base: '#d2b48c',
+                            dark: '#8b5a2b',
+                            mask: '#3e2723'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom animations for Tommy the Pug */
+        @keyframes breathe {
+            0%, 100% { transform: scale(1) translateY(0); }
+            50% { transform: scale(1.02) translateY(-3px); }
+        }
+        @keyframes happyJump {
+            0%, 100% { transform: translateY(0) scale(1); }
+            25% { transform: translateY(-15px) scale(1.05) rotate(-3deg); }
+            50% { transform: translateY(0) scale(0.95); }
+            75% { transform: translateY(-8px) scale(1.02) rotate(3deg); }
+        }
+        @keyframes headTilt {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-12deg); }
+            75% { transform: rotate(12deg); }
+        }
+
+        .pug-idle { animation: breathe 3s ease-in-out infinite; }
+        .pug-happy { animation: happyJump 0.7s ease-in-out; }
+        .pug-confused { animation: headTilt 0.6s ease-in-out; }
+        
+        /* 3D Flashcard Flip */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        /* Hide scrollbars for clean mobile app look */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Android-style tap highlight removal */
+        * { -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background-color: #fef3c7;
+            background-image: radial-gradient(#fde68a 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex justify-center items-center text-slate-800">
+
+    <!-- App Shell (Simulates Android Screen on Desktop, Fullscreen on Mobile) -->
+    <div class="w-full h-full md:max-w-[430px] md:h-[90vh] md:max-h-[850px] md:rounded-[2.5rem] md:shadow-2xl md:border-[8px] md:border-slate-900 bg-amber-50 flex flex-col relative overflow-hidden">
+        
+        <!-- Top App Bar (Android Material Style) -->
+        <header class="bg-amber-500 text-white px-5 py-4 flex items-center justify-between shadow-md z-20 shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="font-display font-black text-xl tracking-tight">Aprende con Tommy</span>
+                <span class="text-xs bg-amber-600/60 px-2 py-0.5 rounded-full font-semibold">IA</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- Streak Badge -->
+                <div class="flex items-center gap-1 bg-white/20 px-2.5 py-1 rounded-full text-sm font-bold" title="Racha">
+                    <span>🔥</span>
+                    <span id="streak-count">1</span>
+                </div>
+                <!-- Score / Bones Badge -->
+                <div class="flex items-center gap-1 bg-white text-amber-600 px-3 py-1 rounded-full text-sm font-extrabold shadow-sm" title="Huesitos ganados">
+                    <span>🦴</span>
+                    <span id="score-count">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Scrollable Content Area -->
+        <main class="flex-1 overflow-y-auto no-scrollbar pb-24 px-4 pt-4 relative">
+            
+            <!-- MASCOT HEADER (Always visible on Home & Practice, compact) -->
+            <div id="mascot-container" class="flex flex-col items-center mb-4 transition-all duration-300">
+                <!-- Speech Bubble -->
+                <div class="bg-white border-2 border-amber-200 rounded-2xl px-4 py-2.5 shadow-sm mb-2 relative max-w-[90%] text-center">
+                    <p id="pug-speech" class="text-sm font-bold text-slate-700">¡Salve! Io es Tommy el pug. ¿Quere tu apprender?</p>
+                    <!-- Bubble Triangle -->
+                    <div class="w-3 h-3 bg-white border-r-2 border-b-2 border-amber-200 transform rotate-45 absolute -bottom-2 left-1/2 -translate-x-1/2"></div>
+                </div>
+                
+                <!-- Interactive SVG Pug Mascot -->
+                <div id="pug-svg-wrapper" onclick="petPug()" class="w-32 h-32 cursor-pointer select-none pug-idle transition-transform active:scale-95" title="¡Toca a Tommy el pug!">
+                    <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md">
+                        <!-- Shadow -->
+                        <ellipse cx="100" cy="180" rx="55" ry="12" fill="#00000018"/>
+                        <!-- Body -->
+                        <path d="M55 170 C55 120, 145 120, 145 170 C145 182, 55 182, 55 170 Z" fill="#d2b48c" stroke="#3e2723" stroke-width="4"/>
+                        <!-- Collar -->
+                        <path d="M62 128 Q100 142 138 128 L142 138 Q100 152 58 138 Z" fill="#ef4444" stroke="#3e2723" stroke-width="3"/>
+                        <!-- Collar Tag -->
+                        <circle cx="100" cy="148" r="8" fill="#fbbf24" stroke="#3e2723" stroke-width="2.5"/>
+                        <text x="100" y="151" font-size="8" font-weight="bold" text-anchor="middle" fill="#3e2723">IA</text>
+                        <!-- Paws -->
+                        <ellipse cx="75" cy="175" rx="12" ry="8" fill="#d2b48c" stroke="#3e2723" stroke-width="3"/>
+                        <ellipse cx="125" cy="175" rx="12" ry="8" fill="#d2b48c" stroke="#3e2723" stroke-width="3"/>
+                        
+                        <!-- Head Group -->
+                        <g id="pug-head">
+                            <!-- Ears -->
+                            <path d="M48 65 Q25 55 30 95 Q38 100 52 82 Z" fill="#3e2723"/>
+                            <path d="M152 65 Q175 55 170 95 Q162 100 148 82 Z" fill="#3e2723"/>
+                            <!-- Main Face -->
+                            <rect x="48" y="45" width="104" height="86" rx="40" fill="#e5c89e" stroke="#3e2723" stroke-width="4"/>
+                            <!-- Forehead Wrinkles -->
+                            <path d="M78 58 Q100 52 122 58" fill="none" stroke="#8b5a2b" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M85 66 Q100 61 115 66" fill="none" stroke="#8b5a2b" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- Dark Muzzle Mask -->
+                            <ellipse cx="100" cy="100" rx="34" ry="26" fill="#4e342e"/>
+                            <!-- Eyes -->
+                            <g id="pug-eyes">
+                                <circle cx="72" cy="82" r="11" fill="#1e1b18"/>
+                                <circle cx="69" cy="78" r="4" fill="#ffffff"/>
+                                <circle cx="128" cy="82" r="11" fill="#1e1b18"/>
+                                <circle cx="125" cy="78" r="4" fill="#ffffff"/>
+                            </g>
+                            <!-- Nose -->
+                            <path d="M90 92 Q100 86 110 92 Q108 102 100 103 Q92 102 90 92 Z" fill="#1e1b18"/>
+                            <!-- Mouth / Tongue -->
+                            <path id="pug-mouth" d="M88 110 Q100 116 112 110" fill="none" stroke="#1e1b18" stroke-width="3" stroke-linecap="round"/>
+                            <path id="pug-tongue" d="M95 112 Q100 125 105 112 Z" fill="#f43f5e" class="hidden"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- VIEW 1: HOME / LESSONS -->
+            <section id="view-home" class="space-y-4">
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-amber-100">
+                    <h2 class="font-display font-extrabold text-lg text-slate-800 mb-1">Tu Camino en Interlingua</h2>
+                    <p class="text-xs text-slate-500 mb-3">Aprende el idioma auxiliar internacional basado en las lenguas romances.</p>
+                    <div class="w-full bg-amber-100 rounded-full h-3 overflow-hidden">
+                        <div id="progress-bar" class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: 5%"></div>
+                    </div>
+                    <p id="progress-text" class="text-xs font-bold text-amber-600 mt-1.5 text-right">0 / 150 palabras dominadas</p>
+                </div>
+
+                <!-- Lesson Cards Grid -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="startCategory('Saludos')" class="bg-white hover:bg-amber-50 active:scale-95 transition p-4 rounded-3xl shadow-sm border-2 border-amber-100 flex flex-col items-center text-center gap-2">
+                        <span class="text-3xl bg-amber-100 w-14 h-14 rounded-2xl flex items-center justify-center">👋</span>
+                        <span class="font-display font-bold text-slate-800">Saludos</span>
+                        <span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">25 palabras</span>
+                    </button>
+
+                    <button onclick="startCategory('Animales')" class="bg-white hover:bg-amber-50 active:scale-95 transition p-4 rounded-3xl shadow-sm border-2 border-amber-100 flex flex-col items-center text-center gap-2">
+                        <span class="text-3xl bg-emerald-100 w-14 h-14 rounded-2xl flex items-center justify-center">🐶</span>
+                        <span class="font-display font-bold text-slate-800">Animales</span>
+                        <span class="text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">25 palabras</span>
+                    </button>
+
+                    <button onclick="startCategory('Comida')" class="bg-white hover:bg-amber-50 active:scale-95 transition p-4 rounded-3xl shadow-sm border-2 border-amber-100 flex flex-col items-center text-center gap-2">
+                        <span class="text-3xl bg-rose-100 w-14 h-14 rounded-2xl flex items-center justify-center">🍕</span>
+                        <span class="font-display font-bold text-slate-800">Comida</span>
+                        <span class="text-[11px] font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">25 palabras</span>
+                    </button>
+
+                    <button onclick="startCategory('Verbos')" class="bg-white hover:bg-amber-50 active:scale-95 transition p-4 rounded-3xl shadow-sm border-2 border-amber-100 flex flex-col items-center text-center gap-2">
+                        <span class="text-3xl bg-sky-100 w-14 h-14 rounded-2xl flex items-center justify-center">⚡</span>
+                        <span class="font-display font-bold text-slate-800">Verbos</span>
+                        <span class="text-[11px] font-semibold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">25 palabras</span>
+                    </button>
+
+                    <button onclick="startCategory('Colores')" class="bg-white hover:bg-amber-50 active:scale-95 transition p-4 rounded-3xl shadow-sm border-2 border-amber-100 flex flex-col items-center text-center gap-2">
+                        <span class="text-3xl bg-purple-100 w-14 h-14 rounded-2xl flex items-center justify-center">🎨</span>
+                        <span class="font-display font-bold text-slate-800">Colores</span>
+                        <span class="text-[11px] font-semibold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full">25 palabras</span>
+                    </button>
+
+                    <button onclick="startCategory('Números')" class="bg-white hover:bg-amber-50 active:scale-95 transition p-4 rounded-3xl shadow-sm border-2 border-amber-100 flex flex-col items-center text-center gap-2">
+                        <span class="text-3xl bg-indigo-100 w-14 h-14 rounded-2xl flex items-center justify-center">🔢</span>
+                        <span class="font-display font-bold text-slate-800">Números</span>
+                        <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">25 palabras</span>
+                    </button>
+                </div>
+
+                <!-- Quick Android Install Tip Card -->
+                <div class="bg-slate-800 text-white rounded-3xl p-4 flex items-center justify-between shadow-md">
+                    <div class="pr-2">
+                        <h3 class="font-display font-bold text-sm text-amber-400">📲 Instala en Android</h3>
+                        <p class="text-[11px] text-slate-300 mt-0.5">Toca el menú de Chrome (⋮) y elige <b>"Agregar a la pantalla principal"</b>.</p>
+                    </div>
+                    <button onclick="showMessage('¡Listo para Android!', 'Esta app web está optimizada como PWA para instalarse directamente en tu teléfono Android sin pasar por la tienda.')" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold text-xs px-3 py-2 rounded-xl shrink-0">Info</button>
+                </div>
+
+                <!-- Discreet Footer & Secret Button -->
+                <footer class="pt-2 pb-1 text-center flex items-center justify-center gap-1.5">
+                    <p class="text-[11px] text-slate-400 font-medium">Creado por <span class="font-semibold text-slate-500">Gael</span> en Ciudad Victoria</p>
+                    <button onclick="openCreatorModal()" class="text-[11px] text-slate-300 hover:text-amber-500 transition px-1.5 py-0.5 rounded-full" title="Info del creador" aria-label="Redes del creador">✦</button>
+                </footer>
+            </section>
+
+            <!-- VIEW 2: FLASHCARDS (TARJETAS) -->
+            <section id="view-flashcards" class="hidden flex-col items-center">
+                <div class="w-full flex justify-between items-center mb-3 px-1">
+                    <span id="card-category-badge" class="text-xs font-bold bg-amber-200 text-amber-800 px-3 py-1 rounded-full">Saludos</span>
+                    <span id="card-counter" class="text-xs font-bold text-slate-500">1 / 25</span>
+                </div>
+
+                <!-- Flip Card Container -->
+                <div class="w-full h-64 perspective-1000 cursor-pointer mb-5" onclick="flipCard()">
+                    <div id="flashcard-inner" class="w-full h-full relative transform-style-3d">
+                        <!-- Front (Interlingua) -->
+                        <div class="absolute w-full h-full backface-hidden bg-white rounded-3xl shadow-md border-b-4 border-amber-300 flex flex-col items-center justify-center p-6 text-center">
+                            <span class="text-xs font-bold text-amber-500 uppercase tracking-wider mb-2">Interlingua</span>
+                            <h3 id="fc-interlingua" class="font-display font-black text-3xl text-slate-800 mb-3">Salve!</h3>
+                            <p id="fc-pronunciation" class="text-sm text-slate-400 font-medium italic">[sál-ve]</p>
+                            <span class="mt-6 text-xs text-slate-400 bg-slate-100 px-3 py-1 rounded-full">Toca para voltear ↻</span>
+                        </div>
+                        <!-- Back (Español) -->
+                        <div class="absolute w-full h-full backface-hidden rotate-y-180 bg-amber-500 text-white rounded-3xl shadow-md border-b-4 border-amber-700 flex flex-col items-center justify-center p-6 text-center">
+                            <span class="text-xs font-bold text-amber-200 uppercase tracking-wider mb-2">Español</span>
+                            <h3 id="fc-spanish" class="font-display font-black text-3xl mb-2">¡Hola!</h3>
+                            <p id="fc-example" class="text-sm bg-white/20 px-4 py-2 rounded-2xl mt-2 italic">"Salve, amico! Como sta tu?"</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex w-full gap-3">
+                    <button onclick="prevCard()" class="flex-1 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold py-3.5 rounded-2xl shadow-sm border-2 border-slate-200 transition">← Anterior</button>
+                    <button onclick="speakCurrentWord()" class="bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-800 font-bold px-5 py-3.5 rounded-2xl shadow-sm border-2 border-amber-200 transition" title="Escuchar">🔊</button>
+                    <button onclick="nextCard()" class="flex-1 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold py-3.5 rounded-2xl shadow-md border-b-4 border-amber-700 transition">Siguiente →</button>
+                </div>
+            </section>
+
+            <!-- VIEW 3: QUIZ (PRÁCTICA) -->
+            <section id="view-quiz" class="hidden flex-col">
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-amber-100 text-center mb-4">
+                    <span class="text-xs font-bold text-amber-500 uppercase tracking-wider">¿Cómo se dice en Interlingua?</span>
+                    <h3 id="quiz-question" class="font-display font-black text-3xl text-slate-800 mt-2">¡Hola!</h3>
+                </div>
+
+                <div id="quiz-options" class="grid grid-cols-1 gap-3">
+                    <!-- Options injected by JS -->
+                </div>
+
+                <div id="quiz-feedback" class="hidden mt-4 p-4 rounded-2xl text-center font-bold text-sm"></div>
+            </section>
+
+            <!-- VIEW 4: PHRASEBOOK (FRASES) -->
+            <section id="view-phrases" class="hidden space-y-3">
+                <h2 class="font-display font-extrabold text-lg text-slate-800 px-1">Diccionario Rápido</h2>
+                <div id="phrases-list" class="space-y-2.5">
+                    <!-- Injected by JS -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Bottom Navigation Bar (Android Material 3 Style) -->
+        <nav class="bg-white border-t border-slate-200 px-2 py-2 flex justify-around items-center z-20 shrink-0 absolute bottom-0 w-full">
+            <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl text-amber-600 bg-amber-50 transition">
+                <span class="text-xl">🏠</span>
+                <span class="text-[11px] font-bold">Inicio</span>
+            </button>
+            <button onclick="switchTab('flashcards')" id="nav-flashcards" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl text-slate-500 hover:bg-slate-50 transition">
+                <span class="text-xl">🗂️</span>
+                <span class="text-[11px] font-bold">Tarjetas</span>
+            </button>
+            <button onclick="switchTab('quiz')" id="nav-quiz" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl text-slate-500 hover:bg-slate-50 transition">
+           
